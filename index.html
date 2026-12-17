@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>圣诞小森林贺卡</title>
+<title>Christmas Forest Card</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; overflow: hidden; background: #0b1e2e;
@@ -56,18 +56,18 @@
 </head>
 <body>
 <canvas id="scene"></canvas>
-<div id="title"><h1>🎄 圣诞小森林</h1><p>种一棵树，挂上装饰，写一句祝福，送给想念的人</p></div>
-<div id="hint">点雪地种树 · 点树挂装饰</div>
+<div id="title"><h1>🎄 Christmas Forest</h1><p>Plant a tree, hang an ornament, write a blessing, send it to someone you miss</p></div>
+<div id="hint">Tap snow to plant · tap a tree to decorate</div>
 <div id="toast"></div>
 <div id="saveOverlay">
-  <img id="saveImg" alt="你的圣诞小森林贺卡">
-  <p>长按图片，就能保存到相册啦</p>
-  <button id="saveClose">关掉</button>
+  <img id="saveImg" alt="Your Christmas forest card">
+  <p>Long-press the image to save it</p>
+  <button id="saveClose">Close</button>
 </div>
 <div id="panel">
   <div class="row">
-    <button class="mode-btn on" id="modePlant">🌲 种树</button>
-    <button class="mode-btn" id="modeOrn">🎀 挂装饰</button>
+    <button class="mode-btn on" id="modePlant">🌲 Plant</button>
+    <button class="mode-btn" id="modeOrn">🎀 Decorate</button>
     <span id="ornRow" style="display:none; gap:6px;">
       <button class="orn-btn on" data-orn="bauble-red">🔴</button>
       <button class="orn-btn" data-orn="bauble-gold">🟡</button>
@@ -77,16 +77,16 @@
       <button class="orn-btn" data-orn="candy">🍬</button>
     </span>
     <span id="count"></span>
-    <button id="panelToggle">收起 ▾</button>
+    <button id="panelToggle">Hide ▾</button>
   </div>
   <div class="row">
-    <input id="blessing" maxlength="60" placeholder="写一句祝福… 比如：圣诞快乐，愿你今晚睡个好觉">
-    <input id="fromName" maxlength="12" placeholder="落款（可选）">
+    <input id="blessing" maxlength="60" placeholder="Write a blessing… e.g. Merry Christmas, sleep well tonight">
+    <input id="fromName" maxlength="12" placeholder="From (optional)">
   </div>
   <div class="row">
-    <button class="act-btn" id="shareBtn">🔗 生成贺卡链接</button>
-    <button class="act-btn ghost" id="saveBtn">🖼️ 保存图片</button>
-    <button class="act-btn ghost" id="shuffleBtn">🌲 换一片林子</button>
+    <button class="act-btn" id="shareBtn">🔗 Copy card link</button>
+    <button class="act-btn ghost" id="saveBtn">🖼️ Save image</button>
+    <button class="act-btn ghost" id="shuffleBtn">🌲 New forest</button>
   </div>
 </div>
 
@@ -341,14 +341,14 @@ function toast(msg) {
 }
 function updateCount() {
   document.getElementById("count").textContent =
-    "森林里有 " + state.trees.length + " 棵你的树 · " + state.orns.length + " 件装饰";
+    state.trees.length + " of your trees · " + state.orns.length + " ornaments";
 }
 updateCount();
 
 document.getElementById("panelToggle").addEventListener("click", function () {
   var panel = document.getElementById("panel");
   var folded = panel.classList.toggle("folded");
-  this.textContent = folded ? "展开 ▴" : "收起 ▾";
+  this.textContent = folded ? "Show ▴" : "Hide ▾";
 });
 document.getElementById("modePlant").addEventListener("click", function () {
   mode = "plant";
@@ -376,11 +376,11 @@ canvas.addEventListener("click", function (e) {
   var x = e.clientX - rect.left, y = e.clientY - rect.top;
   var fx = x / W, fy = y / H;
   if (mode === "plant") {
-    if (fy < 0.62 || fy > 0.97) { toast("在雪地上点一点，树就种下啦"); return; }
-    if (state.trees.length >= MAX_TREES) { toast("这片小林子已经够茂盛啦，最多 " + MAX_TREES + " 棵"); return; }
+    if (fy < 0.62 || fy > 0.97) { toast("Tap the snowy ground to plant a tree"); return; }
+    if (state.trees.length >= MAX_TREES) { toast("This little forest is full — " + MAX_TREES + " trees max"); return; }
     // 坐标只留 3 位小数：画面看不出差别，分享链接短一大截、不易被聊天软件截断
     state.trees.push({ fx: Math.round(fx * 1000) / 1000, fy: Math.round(fy * 1000) / 1000, s: Math.round((0.8 + Math.random() * 0.45) * 100) / 100 });
-    toast("种下了一棵小松树 🌲");
+    toast("Planted a little pine 🌲");
   } else {
     // 挂到最近的一棵树上（访客的树优先，背景树也行）
     var best = null, bestD = 1e9;
@@ -390,12 +390,12 @@ canvas.addEventListener("click", function (e) {
       var d = dx * dx + dy * dy;
       if (d < bestD) { bestD = d; best = t; }
     }
-    if (!best || bestD > Math.pow(H * 0.22, 2)) { toast("先点一棵树，再把装饰挂上去"); return; }
+    if (!best || bestD > Math.pow(H * 0.22, 2)) { toast("Tap a tree first, then hang the ornament"); return; }
     // 夹在树冠范围内，别挂到天上去
     var topY = best.fy - 0.34 * best.s;
     var cy = Math.max(topY + 0.03, Math.min(best.fy - 0.05, fy));
     state.orns.push({ fx: Math.round(fx * 1000) / 1000, fy: Math.round(cy * 1000) / 1000, type: ornType });
-    toast("挂上啦 ✨");
+    toast("Hung it ✨");
   }
   updateCount();
 });
@@ -409,7 +409,7 @@ document.getElementById("fromName").addEventListener("input", function () {
 document.getElementById("shuffleBtn").addEventListener("click", function () {
   state.seed = (Math.random() * 1e9) | 0;
   growBackground();
-  toast("换了一片新林子，你的树还在");
+  toast("A new forest — your trees are still here");
 });
 
 // ---------- 贺卡链接：状态进 URL hash，打开即还原 ----------
@@ -440,10 +440,10 @@ decodeState();
 
 document.getElementById("shareBtn").addEventListener("click", function () {
   var url = location.href.split("#")[0] + encodeState();
-  function done() { toast("贺卡链接已复制，发给想念的人吧 💌"); }
+  function done() { toast("Card link copied — send it to someone you miss 💌"); }
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(done, function () { prompt("复制这个链接发出去：", url); });
-  } else { prompt("复制这个链接发出去：", url); }
+    navigator.clipboard.writeText(url).then(done, function () { prompt("Copy this link to send:", url); });
+  } else { prompt("Copy this link to send:", url); }
 });
 document.getElementById("saveBtn").addEventListener("click", function () {
   // 手机浏览器里下载常常悄无声息，改成把成品图弹出来，长按保存最稳
