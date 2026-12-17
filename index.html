@@ -18,8 +18,8 @@
     backdrop-filter: blur(4px); pointer-events: none; }
   #panel { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
     width: min(680px, calc(100vw - 20px)); z-index: 6;
-    background: rgba(10, 28, 42, .82); border: 1px solid rgba(255,255,255,.18);
-    border-radius: 16px; padding: 10px 12px; color: #fff;
+    background: rgba(10, 28, 42, .72); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 16px; padding: 8px 10px; color: #fff;
     backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0,0,0,.4); }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .row + .row { margin-top: 8px; }
@@ -287,7 +287,9 @@ function draw() {
     for (var li = 0; li < lines.length; li++) textW = Math.max(textW, ctx.measureText(lines[li]).width);
     var bw = Math.min(W * 0.92, textW + 44);
     var bh = lines.length * lineH + (state.from ? 24 : 16);
-    var by = H - 196 - (bh - 44);
+    var panelEl = document.getElementById("panel");
+    var panelTop = panelEl ? panelEl.getBoundingClientRect().top : H - 160;
+    var by = Math.max(H * 0.30, panelTop - bh - 14);
     ctx.fillStyle = "rgba(8, 24, 38, 0.55)";
     roundRect(W / 2 - bw / 2, by, bw, bh, 22); ctx.fill();
     ctx.fillStyle = "#ffe9a8";
@@ -385,6 +387,11 @@ function clampOrnToTree(fx, fy, t) {
 }
 
 canvas.addEventListener("click", function (e) {
+  var panelNow = document.getElementById("panel");
+  if (panelNow && !panelNow.classList.contains("folded")) {
+    panelNow.classList.add("folded");
+    document.getElementById("panelToggle").textContent = "Show ▴";
+  }
   var rect = canvas.getBoundingClientRect();
   var x = e.clientX - rect.left, y = e.clientY - rect.top;
   var fx = x / W, fy = y / H;
@@ -477,5 +484,6 @@ document.getElementById("saveClose").addEventListener("click", function () {
   document.getElementById("saveOverlay").style.display = "none";
 });
 </script>
+<script src="https://app.merryshipmas.com/u.js" data-project="christmas-forest-card"></script>
 </body>
 </html>
