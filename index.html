@@ -371,6 +371,19 @@ for (var i = 0; i < ornBtns.length; i++) {
   });
 }
 
+
+// 树冠几何：树高 = H*0.34*s，树宽 = 树高*0.62（与 drawPine 一致）
+function clampOrnToTree(fx, fy, t) {
+  var vh = 0.34 * t.s;            // 树高（相对 H）
+  var vw = vh * 0.62 * (H / W);   // 树宽换算到相对 W
+  var topY = t.fy - vh;
+  var cy = Math.max(topY + vh * 0.10, Math.min(t.fy - vh * 0.06, fy));
+  var f = (cy - topY) / vh;       // 0 树顶 → 1 树底
+  var halfW = (vw / 2) * (0.22 + 0.78 * f) * 0.82; // 留一点边距，别贴着边缘
+  var cx = Math.max(t.fx - halfW, Math.min(t.fx + halfW, fx));
+  return { fx: cx, fy: cy };
+}
+
 canvas.addEventListener("click", function (e) {
   var rect = canvas.getBoundingClientRect();
   var x = e.clientX - rect.left, y = e.clientY - rect.top;
@@ -391,10 +404,9 @@ canvas.addEventListener("click", function (e) {
       if (d < bestD) { bestD = d; best = t; }
     }
     if (!best || bestD > Math.pow(H * 0.22, 2)) { toast("Tap a tree first, then hang the ornament"); return; }
-    // 夹在树冠范围内，别挂到天上去
-    var topY = best.fy - 0.34 * best.s;
-    var cy = Math.max(topY + 0.03, Math.min(best.fy - 0.05, fy));
-    state.orns.push({ fx: Math.round(fx * 1000) / 1000, fy: Math.round(cy * 1000) / 1000, type: ornType });
+    // 把装饰夹进树冠里面：纵向不超树顶/树底，横向按该高度的树冠宽度收拢
+    var placed = clampOrnToTree(fx, fy, best);
+    state.orns.push({ fx: Math.round(placed.fx * 1000) / 1000, fy: Math.round(placed.fy * 1000) / 1000, type: ornType });
     toast("Hung it ✨");
   }
   updateCount();
@@ -430,6 +442,16 @@ function decodeState() {
     if (!s || !Array.isArray(s.trees) || !Array.isArray(s.orns)) return false;
     state = s;
     growBackground();
+    for (var oi = 0; oi < state.orns.length; oi++) {
+      var oo = state.orns[oi], bt = null, bd = 1e9;
+      for (var ti = 0; ti < state.trees.length; ti++) {
+        var tt = state.trees[ti];
+        var ddx = (tt.fx - oo.fx) * W, ddy = (tt.fy - 0.17 * tt.s) * H - oo.fy * H;
+        var dd = ddx * ddx + ddy * ddy;
+        if (dd < bd) { bd = dd; bt = tt; }
+      }
+      if (bt) { var pc = clampOrnToTree(oo.fx, oo.fy, bt); oo.fx = pc.fx; oo.fy = pc.fy; }
+    }
     document.getElementById("blessing").value = state.blessing || "";
     document.getElementById("fromName").value = state.from || "";
     updateCount();
