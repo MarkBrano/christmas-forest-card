@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>圣诞小森林贺卡</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #0b1e2e;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+  #scene { position: fixed; inset: 0; display: block; touch-action: manipulation; cursor: crosshair; }
+  #title { position: fixed; top: 14px; left: 16px; color: #fff; z-index: 5;
+    text-shadow: 0 2px 10px rgba(0,0,0,.55); pointer-events: none; }
+  #title h1 { font-size: 20px; font-weight: 600; letter-spacing: 2px; }
+  #title p { font-size: 12px; opacity: .85; margin-top: 4px; letter-spacing: 1px; }
+  #hint { position: fixed; top: 14px; right: 16px; z-index: 5; color: #ffe9a8;
+    font-size: 12px; background: rgba(0,0,0,.35); padding: 6px 10px; border-radius: 20px;
+    backdrop-filter: blur(4px); pointer-events: none; }
+  #panel { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%);
+    width: min(680px, calc(100vw - 20px)); z-index: 6;
+    background: rgba(10, 28, 42, .82); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 16px; padding: 10px 12px; color: #fff;
+    backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0,0,0,.4); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row + .row { margin-top: 8px; }
+  .mode-btn, .orn-btn, .act-btn {
+    border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08);
+    color: #fff; border-radius: 999px; padding: 7px 13px; font-size: 13px; cursor: pointer; }
+  .mode-btn.on, .orn-btn.on { background: #d8a24a; border-color: #d8a24a; color: #1c1305; font-weight: 600; }
+  .orn-btn { font-size: 17px; padding: 5px 10px; line-height: 1; }
+  .act-btn { background: #2e7d5b; border-color: #2e7d5b; font-weight: 600; }
+  .act-btn.ghost { background: transparent; }
+  #blessing, #fromName {
+    flex: 1 1 160px; min-width: 120px; padding: 8px 10px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1);
+    color: #fff; font-size: 13px; outline: none; }
+  #blessing::placeholder, #fromName::placeholder { color: rgba(255,255,255,.55); }
+  #toast { position: fixed; left: 50%; bottom: 118px; transform: translateX(-50%);
+    background: rgba(0,0,0,.75); color: #ffe9a8; padding: 8px 16px; border-radius: 999px;
+    font-size: 13px; z-index: 9; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+  #count { font-size: 12px; opacity: .8; margin-left: auto; }
+  #panelToggle { margin-left: 8px; border: 1px solid rgba(255,255,255,.25);
+    background: rgba(255,255,255,.08); color: #fff; border-radius: 999px;
+    padding: 6px 11px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  #panel.folded .row:nth-child(n+2) { display: none; }
+  #panel.folded { padding-bottom: 10px; }
+  #saveOverlay { position: fixed; inset: 0; z-index: 20; display: none;
+    background: rgba(4, 14, 24, .88); flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; padding: 20px; }
+  #saveOverlay img { max-width: 92vw; max-height: 72vh; border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+  #saveOverlay p { color: #ffe9a8; font-size: 14px; letter-spacing: 1px; }
+  #saveClose { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.1);
+    color: #fff; border-radius: 999px; padding: 8px 22px; font-size: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="title"><h1>🎄 圣诞小森林</h1><p>种一棵树，挂上装饰，写一句祝福，送给想念的人</p></div>
+<div id="hint">点雪地种树 · 点树挂装饰</div>
+<div id="toast"></div>
+<div id="saveOverlay">
+  <img id="saveImg" alt="你的圣诞小森林贺卡">
+  <p>长按图片，就能保存到相册啦</p>
+  <button id="saveClose">关掉</button>
+</div>
+<div id="panel">
+  <div class="row">
+    <button class="mode-btn on" id="modePlant">🌲 种树</button>
+    <button class="mode-btn" id="modeOrn">🎀 挂装饰</button>
+    <span id="ornRow" style="display:none; gap:6px;">
+      <button class="orn-btn on" data-orn="bauble-red">🔴</button>
+      <button class="orn-btn" data-orn="bauble-gold">🟡</button>
+      <button class="orn-btn" data-orn="bauble-blue">🔵</button>
+      <button class="orn-btn" data-orn="star">⭐</button>
+      <button class="orn-btn" data-orn="snowflake">❄️</button>
+      <button class="orn-btn" data-orn="candy">🍬</button>
+    </span>
+    <span id="count"></span>
+    <button id="panelToggle">收起 ▾</button>
+  </div>
+  <div class="row">
+    <input id="blessing" maxlength="60" placeholder="写一句祝福… 比如：圣诞快乐，愿你今晚睡个好觉">
+    <input id="fromName" maxlength="12" placeholder="落款（可选）">
+  </div>
+  <div class="row">
+    <button class="act-btn" id="shareBtn">🔗 生成贺卡链接</button>
+    <button class="act-btn ghost" id="saveBtn">🖼️ 保存图片</button>
+    <button class="act-btn ghost" id="shuffleBtn">🌲 换一片林子</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ---------- 状态：全部可编码进链接，无后端、无账号 ----------
+var state = {
+  seed: (Math.random() * 1e9) | 0,
+  trees: [],       // 访客种的树：{fx, fy, s} 均为相对坐标，换屏也不歪
+  orns: [],        // 装饰：{fx, fy, type}
+  blessing: "",
+  from: ""
+};
+var MAX_TREES = 12;
+
+// ---------- 小随机数：同一 seed 画出同一片背景林 ----------
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ---------- 画布 ----------
+var canvas = document.getElementById("scene");
+var ctx = canvas.getContext("2d");
+var W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  canvas.style.width = W + "px"; canvas.style.height = H + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+// 背景林：seed 决定，访客的树不动
+var bgTrees = [];
+function growBackground() {
+  var rnd = mulberry32(state.seed);
+  bgTrees = [];
+  var n = 26;
+  for (var i = 0; i < n; i++) {
+    var fx = rnd();
+    var depth = rnd(); // 0 远 1 近
+    bgTrees.push({ fx: fx, fy: 0.62 + depth * 0.20, s: 0.35 + depth * 0.75, v: rnd() });
+  }
+  bgTrees.sort(function (a, b) { return a.fy - b.fy; });
+}
+growBackground();
+
+// 雪花
+var flakes = [];
+for (var i = 0; i < 90; i++) flakes.push(newFlake(true));
+function newFlake(anywhere) {
+  return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10,
+    r: 1 + Math.random() * 2.6, vy: 0.35 + Math.random() * 0.9,
+    vx: (Math.random() - 0.5) * 0.4, ph: Math.random() * 6.28 };
+}
+
+// ---------- 画一棵松树 ----------
+function drawPine(cx, baseY, h, w, variant, mine) {
+  var greens = ["#1d4a32", "#27603f", "#2f7050"];
+  var g = greens[Math.floor(variant * 3) % 3];
+  // 树干
+  ctx.fillStyle = "#5a3d28";
+  ctx.fillRect(cx - w * 0.05, baseY - h * 0.12, w * 0.10, h * 0.12);
+  // 三层枝
+  var layers = [[0.34, 0.42, 1.00], [0.60, 0.34, 0.78], [0.84, 0.26, 0.56]];
+  for (var i = 0; i < 3; i++) {
+    var top = baseY - h * layers[i][0];
+    var halfW = (w * layers[i][2]) / 2;
+    var bot = baseY - h * layers[i][0] + h * layers[i][1];
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(cx, top);
+    ctx.lineTo(cx - halfW, bot);
+    ctx.lineTo(cx + halfW, bot);
+    ctx.closePath(); ctx.fill();
+    // 积雪：每层顶上一抹白
+    ctx.fillStyle = "rgba(244,248,255,0.92)";
+    ctx.beginPath();
+    ctx.moveTo(cx, top);
+    ctx.lineTo(cx - halfW * 0.55, top + h * 0.10);
+    ctx.lineTo(cx + halfW * 0.55, top + h * 0.10);
+    ctx.closePath(); ctx.fill();
+  }
+  if (mine) {
+    // 访客的树：金色星星当树顶，微微发光
+    ctx.save();
+    ctx.shadowColor = "#ffd76a"; ctx.shadowBlur = 16;
+    drawStar(cx, baseY - h * 1.02, h * 0.09, "#ffd76a");
+    ctx.restore();
+  }
+}
+function drawStar(cx, cy, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (var i = 0; i < 10; i++) {
+    var ang = -Math.PI / 2 + (i * Math.PI) / 5;
+    var rr = (i % 2 === 0) ? r : r * 0.45;
+    var x = cx + Math.cos(ang) * rr, y = cy + Math.sin(ang) * rr;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath(); ctx.fill();
+}
+
+// ---------- 画装饰 ----------
+function drawOrn(o) {
+  var x = o.fx * W, y = o.fy * H;
+  if (o.type === "star") { drawStar(x, y, 9, "#ffd76a"); return; }
+  if (o.type === "snowflake") {
+    ctx.strokeStyle = "#dff3ff"; ctx.lineWidth = 2;
+    for (var i = 0; i < 3; i++) {
+      var a = (i * Math.PI) / 3;
+      ctx.beginPath();
+      ctx.moveTo(x - Math.cos(a) * 8, y - Math.sin(a) * 8);
+      ctx.lineTo(x + Math.cos(a) * 8, y + Math.sin(a) * 8);
+      ctx.stroke();
+    }
+    return;
+  }
+  if (o.type === "candy") {
+    ctx.fillStyle = "#e4575a";
+    ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.29); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, 7, 0.6, 2.2); ctx.stroke();
+    return;
+  }
+  var colors = { "bauble-red": "#e4575a", "bauble-gold": "#f2c14e", "bauble-blue": "#5aa9e6" };
+  ctx.fillStyle = colors[o.type] || "#e4575a";
+  ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.55)";
+  ctx.beginPath(); ctx.arc(x - 2.5, y - 2.5, 2.2, 0, 6.29); ctx.fill();
+}
+
+// ---------- 主画面 ----------
+function draw() {
+  // 夜空
+  var sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#0a1a2c"); sky.addColorStop(0.55, "#14324a"); sky.addColorStop(1, "#274b63");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  // 星星 + 月亮
+  var rnd = mulberry32(12345);
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
+  for (var i = 0; i < 70; i++) {
+    ctx.globalAlpha = 0.25 + rnd() * 0.6;
+    ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H * 0.45, rnd() * 1.4 + 0.4, 0, 6.29); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#f6ead0";
+  ctx.beginPath(); ctx.arc(W * 0.82, H * 0.14, Math.min(W, H) * 0.05, 0, 6.29); ctx.fill();
+  ctx.fillStyle = "rgba(246,234,208,0.25)";
+  ctx.beginPath(); ctx.arc(W * 0.82, H * 0.14, Math.min(W, H) * 0.075, 0, 6.29); ctx.fill();
+  // 地面雪地
+  var groundY = H * 0.78;
+  var gnd = ctx.createLinearGradient(0, groundY, 0, H);
+  gnd.addColorStop(0, "#e8f1f8"); gnd.addColorStop(1, "#c9dcea");
+  ctx.fillStyle = gnd; ctx.fillRect(0, groundY, W, H - groundY);
+  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  ctx.beginPath(); ctx.ellipse(W * 0.2, H * 0.86, W * 0.16, 14, 0, 0, 6.29); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(W * 0.75, H * 0.93, W * 0.2, 18, 0, 0, 6.29); ctx.fill();
+  // 背景林
+  for (var b = 0; b < bgTrees.length; b++) {
+    var t = bgTrees[b];
+    var h = H * 0.30 * t.s, w = h * 0.62;
+    ctx.globalAlpha = 0.55 + t.s * 0.35;
+    drawPine(t.fx * W, t.fy * H, h, w, t.v, false);
+  }
+  ctx.globalAlpha = 1;
+  // 访客的树
+  for (var k = 0; k < state.trees.length; k++) {
+    var vt = state.trees[k];
+    var vh = H * 0.34 * vt.s, vw = vh * 0.62;
+    drawPine(vt.fx * W, vt.fy * H, vh, vw, 0.5, true);
+  }
+  // 装饰
+  for (var m = 0; m < state.orns.length; m++) drawOrn(state.orns[m]);
+  // 祝福：画在画面下方，保存图片时也在；长祝福自动折行，窄屏也不溢出
+  if (state.blessing) {
+    var bFont = W < 520 ? 15 : 17;
+    ctx.font = "600 " + bFont + "px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+    var maxTextW = W * 0.86 - 44;
+    // 按字宽折行（最多 4 行，60 字上限内足够）
+    var lines = [], cur = "";
+    for (var ci = 0; ci < state.blessing.length; ci++) {
+      var ch = state.blessing[ci];
+      if (cur && ctx.measureText(cur + ch).width > maxTextW) { lines.push(cur); cur = ch; }
+      else cur += ch;
+    }
+    if (cur) lines.push(cur);
+    if (lines.length > 6) lines = lines.slice(0, 6);
+    var lineH = bFont + 5;
+    var textW = 0;
+    for (var li = 0; li < lines.length; li++) textW = Math.max(textW, ctx.measureText(lines[li]).width);
+    var bw = Math.min(W * 0.92, textW + 44);
+    var bh = lines.length * lineH + (state.from ? 24 : 16);
+    var by = H - 196 - (bh - 44);
+    ctx.fillStyle = "rgba(8, 24, 38, 0.55)";
+    roundRect(W / 2 - bw / 2, by, bw, bh, 22); ctx.fill();
+    ctx.fillStyle = "#ffe9a8";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (var lj = 0; lj < lines.length; lj++) {
+      ctx.fillText(lines[lj], W / 2, by + 8 + lineH * (lj + 0.5));
+    }
+    if (state.from) {
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.font = "13px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+      ctx.fillText("—— " + state.from, W / 2, by + bh - 12);
+    }
+  }
+  // 飘雪
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  for (var s = 0; s < flakes.length; s++) {
+    var f = flakes[s];
+    ctx.globalAlpha = 0.5 + (f.r / 3.6) * 0.5;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.29); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function tick() {
+  for (var i = 0; i < flakes.length; i++) {
+    var f = flakes[i];
+    f.ph += 0.02;
+    f.y += f.vy; f.x += f.vx + Math.sin(f.ph) * 0.3;
+    if (f.y > H + 6) { flakes[i] = newFlake(false); }
+    if (f.x < -6) f.x = W + 5; if (f.x > W + 6) f.x = -5;
+  }
+  draw();
+  requestAnimationFrame(tick);
+}
+tick();
+
+// ---------- 交互 ----------
+var mode = "plant";
+var ornType = "bauble-red";
+var toastTimer = null;
+function toast(msg) {
+  var el = document.getElementById("toast");
+  el.textContent = msg; el.style.opacity = 1;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.style.opacity = 0; }, 2200);
+}
+function updateCount() {
+  document.getElementById("count").textContent =
+    "森林里有 " + state.trees.length + " 棵你的树 · " + state.orns.length + " 件装饰";
+}
+updateCount();
+
+document.getElementById("panelToggle").addEventListener("click", function () {
+  var panel = document.getElementById("panel");
+  var folded = panel.classList.toggle("folded");
+  this.textContent = folded ? "展开 ▴" : "收起 ▾";
+});
+document.getElementById("modePlant").addEventListener("click", function () {
+  mode = "plant";
+  document.getElementById("modePlant").classList.add("on");
+  document.getElementById("modeOrn").classList.remove("on");
+  document.getElementById("ornRow").style.display = "none";
+});
+document.getElementById("modeOrn").addEventListener("click", function () {
+  mode = "orn";
+  document.getElementById("modeOrn").classList.add("on");
+  document.getElementById("modePlant").classList.remove("on");
+  document.getElementById("ornRow").style.display = "flex";
+});
+var ornBtns = document.querySelectorAll(".orn-btn");
+for (var i = 0; i < ornBtns.length; i++) {
+  ornBtns[i].addEventListener("click", function () {
+    ornType = this.getAttribute("data-orn");
+    for (var j = 0; j < ornBtns.length; j++) ornBtns[j].classList.remove("on");
+    this.classList.add("on");
+  });
+}
+
+canvas.addEventListener("click", function (e) {
+  var rect = canvas.getBoundingClientRect();
+  var x = e.clientX - rect.left, y = e.clientY - rect.top;
+  var fx = x / W, fy = y / H;
+  if (mode === "plant") {
+    if (fy < 0.62 || fy > 0.97) { toast("在雪地上点一点，树就种下啦"); return; }
+    if (state.trees.length >= MAX_TREES) { toast("这片小林子已经够茂盛啦，最多 " + MAX_TREES + " 棵"); return; }
+    // 坐标只留 3 位小数：画面看不出差别，分享链接短一大截、不易被聊天软件截断
+    state.trees.push({ fx: Math.round(fx * 1000) / 1000, fy: Math.round(fy * 1000) / 1000, s: Math.round((0.8 + Math.random() * 0.45) * 100) / 100 });
+    toast("种下了一棵小松树 🌲");
+  } else {
+    // 挂到最近的一棵树上（访客的树优先，背景树也行）
+    var best = null, bestD = 1e9;
+    for (var k = 0; k < state.trees.length; k++) {
+      var t = state.trees[k];
+      var dx = (t.fx - fx) * W, dy = (t.fy - 0.17 * t.s) * H - y;
+      var d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = t; }
+    }
+    if (!best || bestD > Math.pow(H * 0.22, 2)) { toast("先点一棵树，再把装饰挂上去"); return; }
+    // 夹在树冠范围内，别挂到天上去
+    var topY = best.fy - 0.34 * best.s;
+    var cy = Math.max(topY + 0.03, Math.min(best.fy - 0.05, fy));
+    state.orns.push({ fx: Math.round(fx * 1000) / 1000, fy: Math.round(cy * 1000) / 1000, type: ornType });
+    toast("挂上啦 ✨");
+  }
+  updateCount();
+});
+
+document.getElementById("blessing").addEventListener("input", function () {
+  state.blessing = this.value.trim();
+});
+document.getElementById("fromName").addEventListener("input", function () {
+  state.from = this.value.trim();
+});
+document.getElementById("shuffleBtn").addEventListener("click", function () {
+  state.seed = (Math.random() * 1e9) | 0;
+  growBackground();
+  toast("换了一片新林子，你的树还在");
+});
+
+// ---------- 贺卡链接：状态进 URL hash，打开即还原 ----------
+function encodeState() {
+  var json = JSON.stringify(state);
+  // URL-safe base64：分享到聊天软件里也不会被 + / = 截断或改写
+  var b64 = btoa(unescape(encodeURIComponent(json)))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return "#c=" + b64;
+}
+function decodeState() {
+  try {
+    var m = location.hash.match(/#c=([A-Za-z0-9\-_+/=]+)/);
+    if (!m) return false;
+    var b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    var s = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if (!s || !Array.isArray(s.trees) || !Array.isArray(s.orns)) return false;
+    state = s;
+    growBackground();
+    document.getElementById("blessing").value = state.blessing || "";
+    document.getElementById("fromName").value = state.from || "";
+    updateCount();
+    return true;
+  } catch (err) { return false; }
+}
+decodeState();
+
+document.getElementById("shareBtn").addEventListener("click", function () {
+  var url = location.href.split("#")[0] + encodeState();
+  function done() { toast("贺卡链接已复制，发给想念的人吧 💌"); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done, function () { prompt("复制这个链接发出去：", url); });
+  } else { prompt("复制这个链接发出去：", url); }
+});
+document.getElementById("saveBtn").addEventListener("click", function () {
+  // 手机浏览器里下载常常悄无声息，改成把成品图弹出来，长按保存最稳
+  var url = canvas.toDataURL("image/png");
+  document.getElementById("saveImg").src = url;
+  document.getElementById("saveOverlay").style.display = "flex";
+});
+document.getElementById("saveClose").addEventListener("click", function () {
+  document.getElementById("saveOverlay").style.display = "none";
+});
+</script>
+</body>
+</html>
